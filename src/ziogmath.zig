@@ -857,3 +857,11 @@ test "Mat4 scaling preserves zero" {
     try std.testing.expectApproxEqAbs(@as(f32, 0), v.y, 0.001);
     try std.testing.expectApproxEqAbs(@as(f32, 0), v.z, 0.001);
 }
+
+test "Mat4 perspective clips near plane" {
+    const m = Mat4(f32).perspective(std.math.pi / @as(f32, 4), 1.0, 0.1, 100.0);
+    // Point on near plane should have z = -1 in NDC after perspective divide
+    const near_pt = m.mulVec(.{ .x = 0, .y = 0, .z = -0.1, .w = 1 });
+    const ndc_z = near_pt.z / near_pt.w;
+    try std.testing.expectApproxEqAbs(@as(f32, -1), ndc_z, 0.01);
+}
