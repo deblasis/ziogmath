@@ -39,6 +39,16 @@ zig build test          # Run 51 tests
 zig build run-example   # Run example
 ```
 
+## Example output
+
+```
+$ zig build run-example
+Normalized: (0.27, 0.53, 0.80)
+Cross (1,0,0)×(0,1,0) = (0, 0, 1)
+Quaternion from Y-axis 45°: w=0.924
+Perspective matrix [0][0] = 1.358
+```
+
 ## API
 
 ### Vec2(T) / Vec3(T) / Vec4(T)

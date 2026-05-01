@@ -865,3 +865,10 @@ test "Mat4 perspective clips near plane" {
     const ndc_z = near_pt.z / near_pt.w;
     try std.testing.expectApproxEqAbs(@as(f32, -1), ndc_z, 0.01);
 }
+
+test "example: normalize (1,2,3)" {
+    const raw = Vec3(f32){ .x = 1, .y = 2, .z = 3 };
+    const v = raw.normalize();
+    try std.testing.expectApproxEqAbs(@as(f32, 0.27), v.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 0.53), v.y, 0.01);
+}
