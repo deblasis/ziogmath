@@ -592,3 +592,57 @@ test "Mat4 uniformScaling" {
     try std.testing.expectEqual(@as(f32, 2), m.get(2, 2));
     try std.testing.expectEqual(@as(f32, 1), m.get(3, 3));
 }
+
+// --- Integration-style tests (multiple functions working together) ---
+
+test "Vec3 transform pipeline: scale → rotate → translate" {
+    const V = Vec3(f32);
+    const v = V{ .x = 1, .y = 0, .z = 0 };
+
+    const scale_m = Mat4(f32).uniformScaling(2);
+    const rot_m = Mat4(f32).rotationZ(std.math.pi / @as(f32, 2));
+    const trans_m = Mat4(f32).translation(5, 10, 0);
+
+    const combined = trans_m.mul(rot_m.mul(scale_m));
+    const result = combined.mulVec(.{ .x = v.x, .y = v.y, .z = v.z, .w = 1 });
+
+    // Scale 1,0,0 → 2,0,0; rotate 90° → 0,2,0; translate → 5,12,0
+    try std.testing.expectApproxEqAbs(@as(f32, 5), result.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 12), result.y, 0.01);
+}
+
+test "Quat from two rotations" {
+    const q1 = Quat(f32).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, std.math.pi / @as(f32, 4));
+    const q2 = Quat(f32).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, std.math.pi / @as(f32, 4));
+    const combined = q1.mul(q2);
+    // Two 45° Y rotations = 90° Y rotation
+    const m = combined.toMat4();
+    const v = m.mulVec(.{ .x = 1, .y = 0, .z = 0, .w = 0 });
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.y, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, -1), v.z, 0.01);
+}
+
+test "Vec2 normalize then scale" {
+    const V = Vec2(f32);
+    const v = V{ .x = 3, .y = 4 };
+    const n = v.normalize().scale(10);
+    try std.testing.expectApproxEqAbs(@as(f32, 6), n.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 8), n.y, 0.01);
+}
+
+test "Mat4 ortho produces correct corners" {
+    const m = Mat4(f32).ortho(-1, 1, -1, 1, 0, 1);
+    // Top-right corner (1,1) should map to (1,1) in NDC
+    const v = m.mulVec(.{ .x = 1, .y = 1, .z = 0.5, .w = 1 });
+    try std.testing.expectApproxEqAbs(@as(f32, 1), v.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), v.y, 0.01);
+}
+
+test "Vec3 sub and dot for direction check" {
+    const V = Vec3(f32);
+    const a = V{ .x = 1, .y = 0, .z = 0 };
+    const b = V{ .x = 2, .y = 0, .z = 0 };
+    const dir = b.sub(a).normalize();
+    try std.testing.expectApproxEqAbs(@as(f32, 1), V.dot(dir, .{ .x = 1, .y = 0, .z = 0 }), 0.001);
+}
