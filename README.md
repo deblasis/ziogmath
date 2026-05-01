@@ -35,7 +35,7 @@ const mat = combined.toMat4();
 ```
 
 ```bash
-zig build test          # Run 51 tests
+zig build test          # Run 56 tests
 zig build run-example   # Run example
 ```
 
