@@ -908,3 +908,17 @@ test "Quat(f64) fromAxisAngle" {
     const q = Quat(f64).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, std.math.pi / @as(f64, 2));
     try std.testing.expectApproxEqAbs(@as(f64, 0.707), q.w, 0.01);
 }
+
+test "complete model-view-projection pipeline" {
+    const M = Mat4(f32);
+    const model = M.rotationY(std.math.pi / @as(f32, 4)).mul(M.translation(5, 0, 0));
+    const view = M.lookAt(.{ .x = 0, .y = 5, .z = 10 }, .{ .x = 0, .y = 0, .z = 0 }, .{ .x = 0, .y = 1, .z = 0 });
+    const proj = M.perspective(std.math.pi / @as(f32, 4), 16.0 / 9.0, 0.1, 100.0);
+    const mvp = proj.mul(view).mul(model);
+    // Transform a world-space point
+    const clip = mvp.mulVec(.{ .x = 5, .y = 0, .z = 0, .w = 1 });
+    // Should be within clip space
+    try std.testing.expect(clip.w > 0);
+    const ndc_x = clip.x / clip.w;
+    try std.testing.expect(ndc_x > -2 and ndc_x < 2);
+}
