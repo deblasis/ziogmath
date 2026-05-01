@@ -705,3 +705,42 @@ test "Vec3 lenSq and length" {
     try std.testing.expectEqual(@as(f32, 25), v.lenSq());
     try std.testing.expectEqual(@as(f32, 5), v.length());
 }
+
+test "Mat4 mul identity is identity" {
+    const m = Mat4(f32).rotationZ(0.5);
+    const result = Mat4(f32).identity.mul(m);
+    // M * I should equal M
+    for (0..16) |i| {
+        try std.testing.expectApproxEqAbs(m.data[i], result.data[i], 0.001);
+    }
+}
+
+test "Quat identity rotation preserves vector" {
+    const q = Quat(f32).identity;
+    const m = q.toMat4();
+    const v = m.mulVec(.{ .x = 1, .y = 2, .z = 3, .w = 0 });
+    try std.testing.expectApproxEqAbs(@as(f32, 1), v.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 2), v.y, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 3), v.z, 0.001);
+}
+
+test "Vec2 zero operations" {
+    const V = Vec2(f32);
+    const z = V.zero;
+    try std.testing.expectEqual(@as(f32, 0), z.x);
+    try std.testing.expectEqual(@as(f32, 0), z.y);
+    try std.testing.expectEqual(@as(f32, 0), z.length());
+    try std.testing.expectEqual(@as(f32, 0), z.dot(z));
+}
+
+test "Vec3 cross product anti-commutative" {
+    const V = Vec3(f32);
+    const a = V{ .x = 1, .y = 0, .z = 0 };
+    const b = V{ .x = 0, .y = 1, .z = 0 };
+    const ab = V.cross(a, b);
+    const ba = V.cross(b, a);
+    // a×b = -(b×a)
+    try std.testing.expectApproxEqAbs(ab.x, -ba.x, 0.001);
+    try std.testing.expectApproxEqAbs(ab.y, -ba.y, 0.001);
+    try std.testing.expectApproxEqAbs(ab.z, -ba.z, 0.001);
+}
