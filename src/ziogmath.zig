@@ -824,3 +824,36 @@ test "Vec3 dot product commutative" {
     const b = V{ .x = 3, .y = 7, .z = 11 };
     try std.testing.expectApproxEqAbs(a.dot(b), b.dot(a), 0.001);
 }
+
+test "Mat4 identity mul is identity" {
+    const a = Mat4(f32).identity;
+    const b = Mat4(f32).identity;
+    const c = a.mul(b);
+    for (0..16) |i| {
+        const expected: f32 = if (i % 5 == 0) 1.0 else 0.0;
+        try std.testing.expectApproxEqAbs(expected, c.data[i], 0.001);
+    }
+}
+
+test "Quat identity is no rotation" {
+    const q = Quat(f32).identity;
+    try std.testing.expectApproxEqAbs(@as(f32, 1), q.w, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), q.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), q.y, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), q.z, 0.001);
+}
+
+test "Vec2 zero vector" {
+    const v = Vec2(f32).zero;
+    try std.testing.expectEqual(@as(f32, 0), v.x);
+    try std.testing.expectEqual(@as(f32, 0), v.y);
+    try std.testing.expectEqual(@as(f32, 0), v.length());
+}
+
+test "Mat4 scaling preserves zero" {
+    const m = Mat4(f32).scaling(2, 3, 4);
+    const v = m.mulVec(.{ .x = 0, .y = 0, .z = 0, .w = 1 });
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.y, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.z, 0.001);
+}
