@@ -40,15 +40,19 @@ zig build run-example   # Run example
 ```
 
 ## Example output
-
 ```
 $ zig build run-example
-Normalized: (0.27, 0.53, 0.80)
+Vec2 add(3,4)+(1,2) = (4, 6)
+Vec2 length(3,4) = 5.0
+Vec2 dist = 2.83
+Vec2 dot = 11
+Vec2 normalize = (0.60, 0.80)
 Cross (1,0,0)×(0,1,0) = (0, 0, 1)
-Quaternion from Y-axis 45°: w=0.924
-Perspective matrix [0][0] = 1.358
+Model[0][0] = 0.707
+View[2][2] = 1.000
+Proj[0][0] = 1.358
+Quat fromAxisAngle(Y, 90°) w=0.707
 ```
-
 ## API
 
 ### Vec2(T) / Vec3(T) / Vec4(T)
