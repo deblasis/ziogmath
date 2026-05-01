@@ -764,3 +764,63 @@ test "Mat4 mulVec transforms point" {
     try std.testing.expectApproxEqAbs(@as(f32, 12), v.y, 0.001);
     try std.testing.expectApproxEqAbs(@as(f32, 3), v.z, 0.001);
 }
+
+// --- Mathematical property/invariant tests ---
+
+test "Mat4 rotation preserves vector length" {
+    const M = Mat4(f32);
+    const v = Vec3(f32){ .x = 3, .y = 4, .z = 0 };
+    const orig_len = v.length();
+    const angle = std.math.pi / @as(f32, 3);
+
+    const rx = M.rotationX(angle);
+    const rvx = rx.mulVec(.{ .x = v.x, .y = v.y, .z = v.z, .w = 0 });
+    const vx = Vec3(f32){ .x = rvx.x, .y = rvx.y, .z = rvx.z };
+    try std.testing.expectApproxEqAbs(orig_len, vx.length(), 0.01);
+
+    const ry = M.rotationY(angle);
+    const rvy = ry.mulVec(.{ .x = v.x, .y = v.y, .z = v.z, .w = 0 });
+    const vy = Vec3(f32){ .x = rvy.x, .y = rvy.y, .z = rvy.z };
+    try std.testing.expectApproxEqAbs(orig_len, vy.length(), 0.01);
+
+    const rz = M.rotationZ(angle);
+    const rvz = rz.mulVec(.{ .x = v.x, .y = v.y, .z = v.z, .w = 0 });
+    const vz = Vec3(f32){ .x = rvz.x, .y = rvz.y, .z = rvz.z };
+    try std.testing.expectApproxEqAbs(orig_len, vz.length(), 0.01);
+}
+
+test "Mat4 multiplication is associative" {
+    const M = Mat4(f32);
+    const a = M.rotationX(0.5);
+    const b = M.rotationY(0.3);
+    const c = M.rotationZ(0.7);
+
+    const ab_c = a.mul(b).mul(c);
+    const a_bc = a.mul(b.mul(c));
+
+    for (0..16) |i| {
+        try std.testing.expectApproxEqAbs(ab_c.data[i], a_bc.data[i], 0.001);
+    }
+}
+
+test "Mat4 translation moves origin" {
+    const m = Mat4(f32).translation(5, 10, 2);
+    const origin = m.mulVec(.{ .x = 0, .y = 0, .z = 0, .w = 1 });
+    try std.testing.expectApproxEqAbs(@as(f32, 5), origin.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 10), origin.y, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 2), origin.z, 0.001);
+}
+
+test "Vec2 dot product commutative" {
+    const V = Vec2(f32);
+    const a = V{ .x = 3, .y = 7 };
+    const b = V{ .x = 11, .y = 13 };
+    try std.testing.expectApproxEqAbs(a.dot(b), b.dot(a), 0.001);
+}
+
+test "Vec3 dot product commutative" {
+    const V = Vec3(f32);
+    const a = V{ .x = 2, .y = 5, .z = 8 };
+    const b = V{ .x = 3, .y = 7, .z = 11 };
+    try std.testing.expectApproxEqAbs(a.dot(b), b.dot(a), 0.001);
+}
