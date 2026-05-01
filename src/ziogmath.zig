@@ -744,3 +744,23 @@ test "Vec3 cross product anti-commutative" {
     try std.testing.expectApproxEqAbs(ab.y, -ba.y, 0.001);
     try std.testing.expectApproxEqAbs(ab.z, -ba.z, 0.001);
 }
+
+test "Mat4 get row/col" {
+    const m = Mat4(f32).identity;
+    try std.testing.expectEqual(@as(f32, 1), m.get(0, 0));
+    try std.testing.expectEqual(@as(f32, 1), m.get(1, 1));
+    try std.testing.expectEqual(@as(f32, 0), m.get(0, 1));
+    try std.testing.expectEqual(@as(f32, 0), m.get(1, 0));
+}
+
+test "Mat4 mulVec transforms point" {
+    // Translation matrix: translate (5, 10, 0)
+    var m = Mat4(f32).identity;
+    m.data[12] = 5;
+    m.data[13] = 10;
+    m.data[14] = 0;
+    const v = m.mulVec(.{ .x = 1, .y = 2, .z = 3, .w = 1 });
+    try std.testing.expectApproxEqAbs(@as(f32, 6), v.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 12), v.y, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 3), v.z, 0.001);
+}
