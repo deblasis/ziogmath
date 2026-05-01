@@ -95,14 +95,20 @@ pub fn Vec3(comptime T: type) type {
                 .z = a.x * b.y - a.y * b.x,
             };
         }
-        pub fn lenSq(v: @This()) T { return v.dot(v); }
-        pub fn length(v: @This()) T { return @sqrt(v.lenSq()); }
+        pub fn lenSq(v: @This()) T {
+            return v.dot(v);
+        }
+        pub fn length(v: @This()) T {
+            return @sqrt(v.lenSq());
+        }
         pub fn normalize(v: @This()) @This() {
             const l = v.length();
             if (l == 0) return zero;
             return v.scale(1 / l);
         }
-        pub fn dist(a: @This(), b: @This()) T { return a.sub(b).length(); }
+        pub fn dist(a: @This(), b: @This()) T {
+            return a.sub(b).length();
+        }
         pub fn lerp(a: @This(), b: @This(), t: T) @This() {
             return a.add(b.sub(a).scale(t));
         }
@@ -180,9 +186,9 @@ pub fn Mat4(comptime T: type) type {
             var out: [4]T = .{0} ** 4;
             for (0..4) |row| {
                 out[row] = m.data[0 * 4 + row] * v.x +
-                           m.data[1 * 4 + row] * v.y +
-                           m.data[2 * 4 + row] * v.z +
-                           m.data[3 * 4 + row] * v.w;
+                    m.data[1 * 4 + row] * v.y +
+                    m.data[2 * 4 + row] * v.z +
+                    m.data[3 * 4 + row] * v.w;
             }
             return .{ .x = out[0], .y = out[1], .z = out[2], .w = out[3] };
         }
@@ -247,9 +253,15 @@ pub fn Mat4(comptime T: type) type {
             const u = r.cross(f);
 
             var m = identity;
-            m.data[0] = r.x;  m.data[4] = r.y;  m.data[8] = r.z;
-            m.data[1] = u.x;  m.data[5] = u.y;  m.data[9] = u.z;
-            m.data[2] = -f.x; m.data[6] = -f.y; m.data[10] = -f.z;
+            m.data[0] = r.x;
+            m.data[4] = r.y;
+            m.data[8] = r.z;
+            m.data[1] = u.x;
+            m.data[5] = u.y;
+            m.data[9] = u.z;
+            m.data[2] = -f.x;
+            m.data[6] = -f.y;
+            m.data[10] = -f.z;
             m.data[12] = -r.dot(eye);
             m.data[13] = -u.dot(eye);
             m.data[14] = f.dot(eye);
