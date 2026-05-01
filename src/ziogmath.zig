@@ -528,3 +528,27 @@ test "Vec3 reflect" {
     try std.testing.expectApproxEqAbs(@as(f32, 1), r.x, 0.001);
     try std.testing.expectApproxEqAbs(@as(f32, 1), r.y, 0.001);
 }
+
+test "Vec2 lerp" {
+    const V = Vec2(f32);
+    const a = V{ .x = 0, .y = 0 };
+    const b = V{ .x = 10, .y = 20 };
+    const mid = V.lerp(a, b, 0.5);
+    try std.testing.expectApproxEqAbs(@as(f32, 5), mid.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 10), mid.y, 0.001);
+}
+
+test "Vec3 distance" {
+    const V = Vec3(f32);
+    const a = V{ .x = 0, .y = 0, .z = 0 };
+    const b = V{ .x = 3, .y = 4, .z = 0 };
+    try std.testing.expectApproxEqAbs(@as(f32, 5), V.dist(a, b), 0.001);
+}
+
+test "Mat4 scaling" {
+    const m = Mat4(f32).scaling(2, 3, 4);
+    try std.testing.expectEqual(@as(f32, 2), m.get(0, 0));
+    try std.testing.expectEqual(@as(f32, 3), m.get(1, 1));
+    try std.testing.expectEqual(@as(f32, 4), m.get(2, 2));
+    try std.testing.expectEqual(@as(f32, 1), m.get(3, 3));
+}
