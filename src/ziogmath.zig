@@ -884,3 +884,27 @@ test "example: normalize (1,2,3)" {
     try std.testing.expectApproxEqAbs(@as(f32, 0.27), v.x, 0.01);
     try std.testing.expectApproxEqAbs(@as(f32, 0.53), v.y, 0.01);
 }
+
+test "Vec2(f64) length" {
+    const v = Vec2(f64){ .x = 3.0, .y = 4.0 };
+    try std.testing.expectApproxEqAbs(@as(f64, 5.0), v.length(), 0.001);
+}
+
+test "Vec3(f64) operations" {
+    const v = Vec3(f64){ .x = 1.0, .y = 2.0, .z = 2.0 };
+    try std.testing.expectApproxEqAbs(@as(f64, 3.0), v.length(), 0.001);
+    const n = v.normalize();
+    try std.testing.expectApproxEqAbs(@as(f64, 1.0), n.length(), 0.001);
+}
+
+test "Mat4(f64) translation" {
+    const m = Mat4(f64).translation(1.5, 2.5, 3.5);
+    const v = m.mulVec(.{ .x = 0, .y = 0, .z = 0, .w = 1 });
+    try std.testing.expectApproxEqAbs(@as(f64, 1.5), v.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f64, 2.5), v.y, 0.001);
+}
+
+test "Quat(f64) fromAxisAngle" {
+    const q = Quat(f64).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, std.math.pi / @as(f64, 2));
+    try std.testing.expectApproxEqAbs(@as(f64, 0.707), q.w, 0.01);
+}
