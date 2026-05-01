@@ -646,3 +646,62 @@ test "Vec3 sub and dot for direction check" {
     const dir = b.sub(a).normalize();
     try std.testing.expectApproxEqAbs(@as(f32, 1), V.dot(dir, .{ .x = 1, .y = 0, .z = 0 }), 0.001);
 }
+
+test "Mat4 rotationX 90 degrees" {
+    const m = Mat4(f32).rotationX(std.math.pi / @as(f32, 2));
+    // (0,1,0) rotated 90° around X → (0,0,1)
+    const v = m.mulVec(.{ .x = 0, .y = 1, .z = 0, .w = 0 });
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.y, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), v.z, 0.01);
+}
+
+test "Mat4 rotationY 90 degrees" {
+    const m = Mat4(f32).rotationY(std.math.pi / @as(f32, 2));
+    // (1,0,0) rotated 90° around Y → (0,0,-1)
+    const v = m.mulVec(.{ .x = 1, .y = 0, .z = 0, .w = 0 });
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.y, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, -1), v.z, 0.01);
+}
+
+test "Mat4 lookAt basic" {
+    const eye = Vec3(f32){ .x = 0, .y = 0, .z = 5 };
+    const target = Vec3(f32){ .x = 0, .y = 0, .z = 0 };
+    const up = Vec3(f32){ .x = 0, .y = 1, .z = 0 };
+    const m = Mat4(f32).lookAt(eye, target, up);
+    // Should produce a valid view matrix (not identity)
+    try std.testing.expect(m.get(0, 0) != 0);
+    try std.testing.expect(m.get(1, 1) != 0);
+    try std.testing.expect(m.get(2, 2) != 0);
+}
+
+test "Quat fromEuler no rotation" {
+    const q = Quat(f32).fromEuler(0, 0, 0);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), q.w, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0), q.x, 0.001);
+}
+
+test "Quat conjugate" {
+    const q = Quat(f32){ .x = 1, .y = 2, .z = 3, .w = 4 };
+    const c = q.conjugate();
+    try std.testing.expectEqual(@as(f32, -1), c.x);
+    try std.testing.expectEqual(@as(f32, -2), c.y);
+    try std.testing.expectEqual(@as(f32, -3), c.z);
+    try std.testing.expectEqual(@as(f32, 4), c.w);
+}
+
+test "Vec2 neg and add" {
+    const V = Vec2(f32);
+    const a = V{ .x = 3, .y = 4 };
+    const b = V{ .x = 1, .y = 2 };
+    const result = a.add(b.neg());
+    try std.testing.expectEqual(@as(f32, 2), result.x);
+    try std.testing.expectEqual(@as(f32, 2), result.y);
+}
+
+test "Vec3 lenSq and length" {
+    const v = Vec3(f32){ .x = 3, .y = 4, .z = 0 };
+    try std.testing.expectEqual(@as(f32, 25), v.lenSq());
+    try std.testing.expectEqual(@as(f32, 5), v.length());
+}
