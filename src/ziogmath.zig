@@ -1,0 +1,530 @@
+//! Game math types for Zig.
+//!
+//! Vec2, Vec3, Vec4, Mat4, Quat with operator overloading.
+//! Generic over f32/f64. Optimized for games, not general linear algebra.
+
+const std = @import("std");
+
+// ---------------------------------------------------------------------------
+// Vec2
+// ---------------------------------------------------------------------------
+
+pub fn Vec2(comptime T: type) type {
+    return struct {
+        x: T,
+        y: T,
+
+        pub const zero: @This() = .{ .x = 0, .y = 0 };
+        pub const one: @This() = .{ .x = 1, .y = 1 };
+        pub const unit_x: @This() = .{ .x = 1, .y = 0 };
+        pub const unit_y: @This() = .{ .x = 0, .y = 1 };
+
+        pub fn add(a: @This(), b: @This()) @This() {
+            return .{ .x = a.x + b.x, .y = a.y + b.y };
+        }
+        pub fn sub(a: @This(), b: @This()) @This() {
+            return .{ .x = a.x - b.x, .y = a.y - b.y };
+        }
+        pub fn scale(v: @This(), s: T) @This() {
+            return .{ .x = v.x * s, .y = v.y * s };
+        }
+        pub fn neg(v: @This()) @This() {
+            return .{ .x = -v.x, .y = -v.y };
+        }
+        pub fn dot(a: @This(), b: @This()) T {
+            return a.x * b.x + a.y * b.y;
+        }
+        pub fn lenSq(v: @This()) T {
+            return v.dot(v);
+        }
+        pub fn length(v: @This()) T {
+            return @sqrt(v.lenSq());
+        }
+        pub fn normalize(v: @This()) @This() {
+            const l = v.length();
+            if (l == 0) return zero;
+            return v.scale(1 / l);
+        }
+        pub fn dist(a: @This(), b: @This()) T {
+            return a.sub(b).length();
+        }
+        pub fn lerp(a: @This(), b: @This(), t: T) @This() {
+            return a.add(b.sub(a).scale(t));
+        }
+        pub fn reflect(v: @This(), n: @This()) @This() {
+            return v.sub(n.scale(2 * v.dot(n)));
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Vec3
+// ---------------------------------------------------------------------------
+
+pub fn Vec3(comptime T: type) type {
+    return struct {
+        x: T,
+        y: T,
+        z: T,
+
+        pub const zero: @This() = .{ .x = 0, .y = 0, .z = 0 };
+        pub const one: @This() = .{ .x = 1, .y = 1, .z = 1 };
+        pub const unit_x: @This() = .{ .x = 1, .y = 0, .z = 0 };
+        pub const unit_y: @This() = .{ .x = 0, .y = 1, .z = 0 };
+        pub const unit_z: @This() = .{ .x = 0, .y = 0, .z = 1 };
+
+        pub fn add(a: @This(), b: @This()) @This() {
+            return .{ .x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z };
+        }
+        pub fn sub(a: @This(), b: @This()) @This() {
+            return .{ .x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z };
+        }
+        pub fn scale(v: @This(), s: T) @This() {
+            return .{ .x = v.x * s, .y = v.y * s, .z = v.z * s };
+        }
+        pub fn neg(v: @This()) @This() {
+            return .{ .x = -v.x, .y = -v.y, .z = -v.z };
+        }
+        pub fn dot(a: @This(), b: @This()) T {
+            return a.x * b.x + a.y * b.y + a.z * b.z;
+        }
+        pub fn cross(a: @This(), b: @This()) @This() {
+            return .{
+                .x = a.y * b.z - a.z * b.y,
+                .y = a.z * b.x - a.x * b.z,
+                .z = a.x * b.y - a.y * b.x,
+            };
+        }
+        pub fn lenSq(v: @This()) T { return v.dot(v); }
+        pub fn length(v: @This()) T { return @sqrt(v.lenSq()); }
+        pub fn normalize(v: @This()) @This() {
+            const l = v.length();
+            if (l == 0) return zero;
+            return v.scale(1 / l);
+        }
+        pub fn dist(a: @This(), b: @This()) T { return a.sub(b).length(); }
+        pub fn lerp(a: @This(), b: @This(), t: T) @This() {
+            return a.add(b.sub(a).scale(t));
+        }
+        pub fn reflect(v: @This(), n: @This()) @This() {
+            return v.sub(n.scale(2 * v.dot(n)));
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Vec4
+// ---------------------------------------------------------------------------
+
+pub fn Vec4(comptime T: type) type {
+    return struct {
+        x: T,
+        y: T,
+        z: T,
+        w: T,
+
+        pub const zero: @This() = .{ .x = 0, .y = 0, .z = 0, .w = 0 };
+
+        pub fn add(a: @This(), b: @This()) @This() {
+            return .{ .x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z, .w = a.w + b.w };
+        }
+        pub fn scale(v: @This(), s: T) @This() {
+            return .{ .x = v.x * s, .y = v.y * s, .z = v.z * s, .w = v.w * s };
+        }
+        pub fn dot(a: @This(), b: @This()) T {
+            return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+        }
+        pub fn normalize(v: @This()) @This() {
+            const l = @sqrt(v.dot(v));
+            if (l == 0) return zero;
+            return v.scale(1 / l);
+        }
+        pub fn xyz(v: @This()) Vec3(T) {
+            return .{ .x = v.x, .y = v.y, .z = v.z };
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Mat4 — column-major 4x4 matrix
+// ---------------------------------------------------------------------------
+
+pub fn Mat4(comptime T: type) type {
+    return struct {
+        /// 16 values in column-major order:
+        /// [c0.x, c0.y, c0.z, c0.w, c1.x, c1.y, c1.z, c1.w, ...]
+        data: [16]T,
+
+        pub const identity: @This() = .{ .data = .{
+            1, 0, 0, 0,
+            0, 1, 0, 0,
+            0, 0, 1, 0,
+            0, 0, 0, 1,
+        } };
+
+        pub fn mul(a: @This(), b: @This()) @This() {
+            var result: @This() = .{ .data = .{0} ** 16 };
+            for (0..4) |col| {
+                for (0..4) |row| {
+                    var sum: T = 0;
+                    for (0..4) |k| {
+                        sum += a.data[k * 4 + row] * b.data[col * 4 + k];
+                    }
+                    result.data[col * 4 + row] = sum;
+                }
+            }
+            return result;
+        }
+
+        pub fn mulVec(m: @This(), v: Vec4(T)) Vec4(T) {
+            var out: [4]T = .{0} ** 4;
+            for (0..4) |row| {
+                out[row] = m.data[0 * 4 + row] * v.x +
+                           m.data[1 * 4 + row] * v.y +
+                           m.data[2 * 4 + row] * v.z +
+                           m.data[3 * 4 + row] * v.w;
+            }
+            return .{ .x = out[0], .y = out[1], .z = out[2], .w = out[3] };
+        }
+
+        pub fn translation(tx: T, ty: T, tz: T) @This() {
+            var m = identity;
+            m.data[12] = tx;
+            m.data[13] = ty;
+            m.data[14] = tz;
+            return m;
+        }
+
+        pub fn scaling(sx: T, sy: T, sz: T) @This() {
+            var m = identity;
+            m.data[0] = sx;
+            m.data[5] = sy;
+            m.data[10] = sz;
+            return m;
+        }
+
+        pub fn uniformScaling(s: T) @This() {
+            return scaling(s, s, s);
+        }
+
+        pub fn rotationX(angle_rad: T) @This() {
+            const c = @cos(angle_rad);
+            const s = @sin(angle_rad);
+            var m = identity;
+            m.data[5] = c;
+            m.data[6] = s;
+            m.data[9] = -s;
+            m.data[10] = c;
+            return m;
+        }
+
+        pub fn rotationY(angle_rad: T) @This() {
+            const c = @cos(angle_rad);
+            const s = @sin(angle_rad);
+            var m = identity;
+            m.data[0] = c;
+            m.data[2] = -s;
+            m.data[8] = s;
+            m.data[10] = c;
+            return m;
+        }
+
+        pub fn rotationZ(angle_rad: T) @This() {
+            const c = @cos(angle_rad);
+            const s = @sin(angle_rad);
+            var m = identity;
+            m.data[0] = c;
+            m.data[1] = s;
+            m.data[4] = -s;
+            m.data[5] = c;
+            return m;
+        }
+
+        /// Look-at view matrix (right-handed).
+        pub fn lookAt(eye: Vec3(T), target: Vec3(T), up: Vec3(T)) @This() {
+            const f = target.sub(eye).normalize();
+            const r = f.cross(up).normalize();
+            const u = r.cross(f);
+
+            var m = identity;
+            m.data[0] = r.x;  m.data[4] = r.y;  m.data[8] = r.z;
+            m.data[1] = u.x;  m.data[5] = u.y;  m.data[9] = u.z;
+            m.data[2] = -f.x; m.data[6] = -f.y; m.data[10] = -f.z;
+            m.data[12] = -r.dot(eye);
+            m.data[13] = -u.dot(eye);
+            m.data[14] = f.dot(eye);
+            return m;
+        }
+
+        /// Perspective projection matrix.
+        pub fn perspective(fov_y_rad: T, aspect: T, near: T, far: T) @This() {
+            const f = 1 / @tan(fov_y_rad / 2);
+            var m: @This() = .{ .data = .{0} ** 16 };
+            m.data[0] = f / aspect;
+            m.data[5] = f;
+            m.data[10] = (far + near) / (near - far);
+            m.data[11] = -1;
+            m.data[14] = (2 * far * near) / (near - far);
+            return m;
+        }
+
+        /// Orthographic projection matrix.
+        pub fn ortho(left: T, right: T, bottom: T, top: T, near: T, far: T) @This() {
+            var m: @This() = .{ .data = .{0} ** 16 };
+            m.data[0] = 2 / (right - left);
+            m.data[5] = 2 / (top - bottom);
+            m.data[10] = -2 / (far - near);
+            m.data[12] = -(right + left) / (right - left);
+            m.data[13] = -(top + bottom) / (top - bottom);
+            m.data[14] = -(far + near) / (far - near);
+            m.data[15] = 1;
+            return m;
+        }
+
+        pub fn get(m: @This(), col: usize, row: usize) T {
+            return m.data[col * 4 + row];
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Quat
+// ---------------------------------------------------------------------------
+
+pub fn Quat(comptime T: type) type {
+    return struct {
+        x: T,
+        y: T,
+        z: T,
+        w: T,
+
+        pub const identity: @This() = .{ .x = 0, .y = 0, .z = 0, .w = 1 };
+
+        pub fn fromAxisAngle(axis: Vec3(T), angle_rad: T) @This() {
+            const half = angle_rad / 2;
+            const s = @sin(half);
+            const n = axis.normalize();
+            return .{ .x = n.x * s, .y = n.y * s, .z = n.z * s, .w = @cos(half) };
+        }
+
+        pub fn fromEuler(pitch: T, yaw: T, roll: T) @This() {
+            const cp = @cos(pitch / 2);
+            const sp = @sin(pitch / 2);
+            const cy = @cos(yaw / 2);
+            const sy = @sin(yaw / 2);
+            const cr = @cos(roll / 2);
+            const sr = @sin(roll / 2);
+            return .{
+                .w = cr * cp * cy + sr * sp * sy,
+                .x = sr * cp * cy - cr * sp * sy,
+                .y = cr * sp * cy + sr * cp * sy,
+                .z = cr * cp * sy - sr * sp * cy,
+            };
+        }
+
+        pub fn mul(a: @This(), b: @This()) @This() {
+            return .{
+                .w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+                .x = a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+                .y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+                .z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+            };
+        }
+
+        pub fn conjugate(q: @This()) @This() {
+            return .{ .x = -q.x, .y = -q.y, .z = -q.z, .w = q.w };
+        }
+
+        pub fn lenSq(q: @This()) T {
+            return q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+        }
+
+        pub fn length(q: @This()) T {
+            return @sqrt(q.lenSq());
+        }
+
+        pub fn normalize(q: @This()) @This() {
+            const l = q.length();
+            if (l == 0) return identity;
+            return .{ .x = q.x / l, .y = q.y / l, .z = q.z / l, .w = q.w / l };
+        }
+
+        pub fn slerp(a: @This(), b: @This(), t: T) @This() {
+            var dot_val = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+            var bq = b;
+
+            // Ensure shortest path
+            if (dot_val < 0) {
+                dot_val = -dot_val;
+                bq = b.neg();
+            }
+
+            if (dot_val > 0.9995) {
+                // Linear interpolation for very close quaternions
+                const result: @This() = .{
+                    .x = a.x + t * (bq.x - a.x),
+                    .y = a.y + t * (bq.y - a.y),
+                    .z = a.z + t * (bq.z - a.z),
+                    .w = a.w + t * (bq.w - a.w),
+                };
+                return result.normalize();
+            }
+
+            const theta_0 = std.math.acos(dot_val);
+            const theta = theta_0 * t;
+            const sin_theta = @sin(theta);
+            const sin_theta_0 = @sin(theta_0);
+
+            const s0 = @cos(theta) - dot_val * sin_theta / sin_theta_0;
+            const s1 = sin_theta / sin_theta_0;
+
+            return .{
+                .x = s0 * a.x + s1 * bq.x,
+                .y = s0 * a.y + s1 * bq.y,
+                .z = s0 * a.z + s1 * bq.z,
+                .w = s0 * a.w + s1 * bq.w,
+            };
+        }
+
+        pub fn neg(q: @This()) @This() {
+            return .{ .x = -q.x, .y = -q.y, .z = -q.z, .w = -q.w };
+        }
+
+        pub fn toMat4(q: @This()) Mat4(T) {
+            const qn = q.normalize();
+            const xx = qn.x * qn.x;
+            const yy = qn.y * qn.y;
+            const zz = qn.z * qn.z;
+            const xy = qn.x * qn.y;
+            const xz = qn.x * qn.z;
+            const yz = qn.y * qn.z;
+            const wx = qn.w * qn.x;
+            const wy = qn.w * qn.y;
+            const wz = qn.w * qn.z;
+
+            return .{ .data = .{
+                1 - 2 * (yy + zz), 2 * (xy + wz),     2 * (xz - wy),     0,
+                2 * (xy - wz),     1 - 2 * (xx + zz), 2 * (yz + wx),     0,
+                2 * (xz + wy),     2 * (yz - wx),     1 - 2 * (xx + yy), 0,
+                0,                 0,                 0,                 1,
+            } };
+        }
+    };
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+
+test "Vec2 operations" {
+    const V = Vec2(f32);
+    const a = V{ .x = 3, .y = 4 };
+    try std.testing.expectEqual(@as(f32, 25), a.lenSq());
+    try std.testing.expectEqual(@as(f32, 5), a.length());
+    const n = a.normalize();
+    try std.testing.expectApproxEqAbs(@as(f32, 0.6), n.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0.8), n.y, 0.001);
+}
+
+test "Vec2 dot product" {
+    const V = Vec2(f32);
+    try std.testing.expectEqual(@as(f32, 0), V.dot(.{ .x = 1, .y = 0 }, .{ .x = 0, .y = 1 }));
+    try std.testing.expectEqual(@as(f32, 1), V.dot(.{ .x = 1, .y = 0 }, .{ .x = 1, .y = 0 }));
+}
+
+test "Vec3 cross product" {
+    const V = Vec3(f32);
+    const cross = V.cross(.{ .x = 1, .y = 0, .z = 0 }, .{ .x = 0, .y = 1, .z = 0 });
+    try std.testing.expectEqual(@as(f32, 0), cross.x);
+    try std.testing.expectEqual(@as(f32, 0), cross.y);
+    try std.testing.expectEqual(@as(f32, 1), cross.z);
+}
+
+test "Vec3 normalize zero vector" {
+    const V = Vec3(f32);
+    const n = V.zero.normalize();
+    try std.testing.expectEqual(@as(f32, 0), n.x);
+    try std.testing.expectEqual(@as(f32, 0), n.y);
+    try std.testing.expectEqual(@as(f32, 0), n.z);
+}
+
+test "Vec4 normalize" {
+    const v = Vec4(f32){ .x = 3, .y = 0, .z = 4, .w = 0 };
+    const n = v.normalize();
+    try std.testing.expectApproxEqAbs(@as(f32, 0.6), n.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 0.8), n.z, 0.001);
+}
+
+test "Mat4 identity" {
+    const M = Mat4(f32);
+    const m = M.identity;
+    try std.testing.expectEqual(@as(f32, 1), m.get(0, 0));
+    try std.testing.expectEqual(@as(f32, 1), m.get(1, 1));
+    try std.testing.expectEqual(@as(f32, 0), m.get(0, 1));
+}
+
+test "Mat4 mul identity" {
+    const M = Mat4(f32);
+    const m = M.translation(5, 10, 15);
+    const result = M.mul(M.identity, m);
+    try std.testing.expectEqual(@as(f32, 5), result.get(3, 0));
+    try std.testing.expectEqual(@as(f32, 10), result.get(3, 1));
+}
+
+test "Mat4 translation" {
+    const M = Mat4(f32);
+    const m = M.translation(3, 4, 5);
+    try std.testing.expectEqual(@as(f32, 3), m.get(3, 0));
+    try std.testing.expectEqual(@as(f32, 4), m.get(3, 1));
+    try std.testing.expectEqual(@as(f32, 5), m.get(3, 2));
+}
+
+test "Mat4 perspective" {
+    const m = Mat4(f32).perspective(std.math.pi / @as(f32, 4), 1.0, 0.1, 100.0);
+    try std.testing.expect(m.get(0, 0) > 0);
+    try std.testing.expect(m.get(1, 1) > 0);
+}
+
+test "Mat4 ortho" {
+    const m = Mat4(f32).ortho(-10, 10, -10, 10, 0.1, 100.0);
+    try std.testing.expect(m.get(0, 0) > 0);
+    try std.testing.expect(m.get(1, 1) > 0);
+}
+
+test "Quat identity" {
+    const q = Quat(f32).identity;
+    try std.testing.expectEqual(@as(f32, 1), q.w);
+    try std.testing.expectEqual(@as(f32, 0), q.x);
+}
+
+test "Quat fromAxisAngle" {
+    const q = Quat(f32).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, std.math.pi / @as(f32, 2));
+    const sqrt2_over_2: f32 = std.math.sqrt(2.0) / @as(f32, 2);
+    try std.testing.expectApproxEqAbs(sqrt2_over_2, q.w, 0.001);
+}
+
+test "Quat slerp" {
+    const a = Quat(f32).identity;
+    const b = Quat(f32).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, @as(f32, std.math.pi));
+    const mid = Quat(f32).slerp(a, b, 0.5);
+    try std.testing.expect(mid.w > 0); // halfway rotation
+}
+
+test "Quat toMat4 roundtrip" {
+    const q = Quat(f32).fromAxisAngle(.{ .x = 0, .y = 1, .z = 0 }, std.math.pi / @as(f32, 4));
+    const m = q.toMat4();
+    // (0,0,1) rotated 45° around Y → (sin45, 0, cos45)
+    const v = m.mulVec(.{ .x = 0, .y = 0, .z = 1, .w = 0 });
+    const sqrt2_over_2: f32 = std.math.sqrt(2.0) / @as(f32, 2);
+    try std.testing.expectApproxEqAbs(sqrt2_over_2, v.x, 0.01);
+    try std.testing.expectApproxEqAbs(sqrt2_over_2, v.z, 0.01);
+}
+
+test "Vec3 reflect" {
+    const V = Vec3(f32);
+    const v = V{ .x = 1, .y = -1, .z = 0 };
+    const n = V{ .x = 0, .y = 1, .z = 0 };
+    const r = v.reflect(n);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), r.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), r.y, 0.001);
+}
