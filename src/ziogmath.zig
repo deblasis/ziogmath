@@ -552,3 +552,43 @@ test "Mat4 scaling" {
     try std.testing.expectEqual(@as(f32, 4), m.get(2, 2));
     try std.testing.expectEqual(@as(f32, 1), m.get(3, 3));
 }
+
+test "Vec2 reflect" {
+    const V = Vec2(f32);
+    const v = V{ .x = 1, .y = -1 };
+    const n = V{ .x = 0, .y = 1 };
+    const r = v.reflect(n);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), r.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), r.y, 0.001);
+}
+
+test "Vec2 dist" {
+    const V = Vec2(f32);
+    const a = V{ .x = 0, .y = 0 };
+    const b = V{ .x = 3, .y = 4 };
+    try std.testing.expectApproxEqAbs(@as(f32, 5), V.dist(a, b), 0.001);
+}
+
+test "Mat4 rotationZ" {
+    const m = Mat4(f32).rotationZ(std.math.pi / @as(f32, 2));
+    // (1,0,0) rotated 90° → (0,1,0)
+    const v = m.mulVec(.{ .x = 1, .y = 0, .z = 0, .w = 0 });
+    try std.testing.expectApproxEqAbs(@as(f32, 0), v.x, 0.01);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), v.y, 0.01);
+}
+
+test "Vec4 xyz extraction" {
+    const v = Vec4(f32){ .x = 1, .y = 2, .z = 3, .w = 4 };
+    const v3 = v.xyz();
+    try std.testing.expectEqual(@as(f32, 1), v3.x);
+    try std.testing.expectEqual(@as(f32, 2), v3.y);
+    try std.testing.expectEqual(@as(f32, 3), v3.z);
+}
+
+test "Mat4 uniformScaling" {
+    const m = Mat4(f32).uniformScaling(2);
+    try std.testing.expectEqual(@as(f32, 2), m.get(0, 0));
+    try std.testing.expectEqual(@as(f32, 2), m.get(1, 1));
+    try std.testing.expectEqual(@as(f32, 2), m.get(2, 2));
+    try std.testing.expectEqual(@as(f32, 1), m.get(3, 3));
+}
