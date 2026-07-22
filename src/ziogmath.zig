@@ -2,6 +2,9 @@
 //!
 //! Vec2, Vec3, Vec4, Mat4, Quat with operator overloading.
 //! Generic over f32/f64. Optimized for games, not general linear algebra.
+//!
+//! Conventions: matrices are column-major, angles are in radians, and
+//! projection/view matrices are right-handed.
 
 const std = @import("std");
 
@@ -9,48 +12,66 @@ const std = @import("std");
 // Vec2
 // ---------------------------------------------------------------------------
 
+/// A 2D vector generic over the scalar type `T` (typically f32 or f64).
 pub fn Vec2(comptime T: type) type {
     return struct {
+        /// The x (horizontal) component.
         x: T,
+        /// The y (vertical) component.
         y: T,
 
+        /// The zero vector (0, 0).
         pub const zero: @This() = .{ .x = 0, .y = 0 };
+        /// The vector with both components set to one (1, 1).
         pub const one: @This() = .{ .x = 1, .y = 1 };
+        /// The unit vector along the x axis (1, 0).
         pub const unit_x: @This() = .{ .x = 1, .y = 0 };
+        /// The unit vector along the y axis (0, 1).
         pub const unit_y: @This() = .{ .x = 0, .y = 1 };
 
+        /// Component-wise sum of two vectors.
         pub fn add(a: @This(), b: @This()) @This() {
             return .{ .x = a.x + b.x, .y = a.y + b.y };
         }
+        /// Component-wise difference `a - b`.
         pub fn sub(a: @This(), b: @This()) @This() {
             return .{ .x = a.x - b.x, .y = a.y - b.y };
         }
+        /// Multiply every component by the scalar `s`.
         pub fn scale(v: @This(), s: T) @This() {
             return .{ .x = v.x * s, .y = v.y * s };
         }
+        /// Negate every component.
         pub fn neg(v: @This()) @This() {
             return .{ .x = -v.x, .y = -v.y };
         }
+        /// Dot (scalar) product of two vectors.
         pub fn dot(a: @This(), b: @This()) T {
             return a.x * b.x + a.y * b.y;
         }
+        /// Squared length, avoiding the square root (useful for comparisons).
         pub fn lenSq(v: @This()) T {
             return v.dot(v);
         }
+        /// Euclidean length (magnitude) of the vector.
         pub fn length(v: @This()) T {
             return @sqrt(v.lenSq());
         }
+        /// Unit vector in the same direction; returns `zero` for a zero-length input.
         pub fn normalize(v: @This()) @This() {
             const l = v.length();
             if (l == 0) return zero;
             return v.scale(1 / l);
         }
+        /// Euclidean distance between two points.
         pub fn dist(a: @This(), b: @This()) T {
             return a.sub(b).length();
         }
+        /// Linear interpolation from `a` to `b` by factor `t` (t=0 gives a, t=1 gives b).
         pub fn lerp(a: @This(), b: @This(), t: T) @This() {
             return a.add(b.sub(a).scale(t));
         }
+        /// Reflect vector `v` about the surface with unit normal `n`.
         pub fn reflect(v: @This(), n: @This()) @This() {
             return v.sub(n.scale(2 * v.dot(n)));
         }
@@ -61,33 +82,48 @@ pub fn Vec2(comptime T: type) type {
 // Vec3
 // ---------------------------------------------------------------------------
 
+/// A 3D vector generic over the scalar type `T` (typically f32 or f64).
 pub fn Vec3(comptime T: type) type {
     return struct {
+        /// The x component.
         x: T,
+        /// The y component.
         y: T,
+        /// The z component.
         z: T,
 
+        /// The zero vector (0, 0, 0).
         pub const zero: @This() = .{ .x = 0, .y = 0, .z = 0 };
+        /// The vector with all components set to one (1, 1, 1).
         pub const one: @This() = .{ .x = 1, .y = 1, .z = 1 };
+        /// The unit vector along the x axis (1, 0, 0).
         pub const unit_x: @This() = .{ .x = 1, .y = 0, .z = 0 };
+        /// The unit vector along the y axis (0, 1, 0).
         pub const unit_y: @This() = .{ .x = 0, .y = 1, .z = 0 };
+        /// The unit vector along the z axis (0, 0, 1).
         pub const unit_z: @This() = .{ .x = 0, .y = 0, .z = 1 };
 
+        /// Component-wise sum of two vectors.
         pub fn add(a: @This(), b: @This()) @This() {
             return .{ .x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z };
         }
+        /// Component-wise difference `a - b`.
         pub fn sub(a: @This(), b: @This()) @This() {
             return .{ .x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z };
         }
+        /// Multiply every component by the scalar `s`.
         pub fn scale(v: @This(), s: T) @This() {
             return .{ .x = v.x * s, .y = v.y * s, .z = v.z * s };
         }
+        /// Negate every component.
         pub fn neg(v: @This()) @This() {
             return .{ .x = -v.x, .y = -v.y, .z = -v.z };
         }
+        /// Dot (scalar) product of two vectors.
         pub fn dot(a: @This(), b: @This()) T {
             return a.x * b.x + a.y * b.y + a.z * b.z;
         }
+        /// Cross product `a x b`, a vector perpendicular to both (right-handed).
         pub fn cross(a: @This(), b: @This()) @This() {
             return .{
                 .x = a.y * b.z - a.z * b.y,
@@ -95,23 +131,29 @@ pub fn Vec3(comptime T: type) type {
                 .z = a.x * b.y - a.y * b.x,
             };
         }
+        /// Squared length, avoiding the square root (useful for comparisons).
         pub fn lenSq(v: @This()) T {
             return v.dot(v);
         }
+        /// Euclidean length (magnitude) of the vector.
         pub fn length(v: @This()) T {
             return @sqrt(v.lenSq());
         }
+        /// Unit vector in the same direction; returns `zero` for a zero-length input.
         pub fn normalize(v: @This()) @This() {
             const l = v.length();
             if (l == 0) return zero;
             return v.scale(1 / l);
         }
+        /// Euclidean distance between two points.
         pub fn dist(a: @This(), b: @This()) T {
             return a.sub(b).length();
         }
+        /// Linear interpolation from `a` to `b` by factor `t` (t=0 gives a, t=1 gives b).
         pub fn lerp(a: @This(), b: @This(), t: T) @This() {
             return a.add(b.sub(a).scale(t));
         }
+        /// Reflect vector `v` about the surface with unit normal `n`.
         pub fn reflect(v: @This(), n: @This()) @This() {
             return v.sub(n.scale(2 * v.dot(n)));
         }
@@ -122,29 +164,40 @@ pub fn Vec3(comptime T: type) type {
 // Vec4
 // ---------------------------------------------------------------------------
 
+/// A 4D vector generic over the scalar type `T`, commonly a homogeneous coordinate.
 pub fn Vec4(comptime T: type) type {
     return struct {
+        /// The x component.
         x: T,
+        /// The y component.
         y: T,
+        /// The z component.
         z: T,
+        /// The w component (homogeneous coordinate).
         w: T,
 
+        /// The zero vector (0, 0, 0, 0).
         pub const zero: @This() = .{ .x = 0, .y = 0, .z = 0, .w = 0 };
 
+        /// Component-wise sum of two vectors.
         pub fn add(a: @This(), b: @This()) @This() {
             return .{ .x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z, .w = a.w + b.w };
         }
+        /// Multiply every component by the scalar `s`.
         pub fn scale(v: @This(), s: T) @This() {
             return .{ .x = v.x * s, .y = v.y * s, .z = v.z * s, .w = v.w * s };
         }
+        /// Dot (scalar) product of two vectors.
         pub fn dot(a: @This(), b: @This()) T {
             return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
         }
+        /// Unit vector in the same direction; returns `zero` for a zero-length input.
         pub fn normalize(v: @This()) @This() {
             const l = @sqrt(v.dot(v));
             if (l == 0) return zero;
             return v.scale(1 / l);
         }
+        /// Drop the w component, returning the (x, y, z) part as a `Vec3`.
         pub fn xyz(v: @This()) Vec3(T) {
             return .{ .x = v.x, .y = v.y, .z = v.z };
         }
@@ -155,12 +208,14 @@ pub fn Vec4(comptime T: type) type {
 // Mat4 — column-major 4x4 matrix
 // ---------------------------------------------------------------------------
 
+/// A column-major 4x4 matrix generic over `T`, for 3D transforms and projections.
 pub fn Mat4(comptime T: type) type {
     return struct {
         /// 16 values in column-major order:
         /// [c0.x, c0.y, c0.z, c0.w, c1.x, c1.y, c1.z, c1.w, ...]
         data: [16]T,
 
+        /// The identity matrix (no transform).
         pub const identity: @This() = .{ .data = .{
             1, 0, 0, 0,
             0, 1, 0, 0,
@@ -168,6 +223,7 @@ pub fn Mat4(comptime T: type) type {
             0, 0, 0, 1,
         } };
 
+        /// Matrix product `a * b` (apply `b` first, then `a`).
         pub fn mul(a: @This(), b: @This()) @This() {
             var result: @This() = .{ .data = .{0} ** 16 };
             for (0..4) |col| {
@@ -182,6 +238,7 @@ pub fn Mat4(comptime T: type) type {
             return result;
         }
 
+        /// Transform a `Vec4` by this matrix (matrix times column vector).
         pub fn mulVec(m: @This(), v: Vec4(T)) Vec4(T) {
             var out: [4]T = .{0} ** 4;
             for (0..4) |row| {
@@ -193,6 +250,7 @@ pub fn Mat4(comptime T: type) type {
             return .{ .x = out[0], .y = out[1], .z = out[2], .w = out[3] };
         }
 
+        /// Translation matrix that moves points by (tx, ty, tz).
         pub fn translation(tx: T, ty: T, tz: T) @This() {
             var m = identity;
             m.data[12] = tx;
@@ -201,6 +259,7 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
+        /// Non-uniform scaling matrix with per-axis factors (sx, sy, sz).
         pub fn scaling(sx: T, sy: T, sz: T) @This() {
             var m = identity;
             m.data[0] = sx;
@@ -209,10 +268,12 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
+        /// Uniform scaling matrix applying the same factor `s` on all axes.
         pub fn uniformScaling(s: T) @This() {
             return scaling(s, s, s);
         }
 
+        /// Rotation matrix about the x axis by `angle_rad` radians.
         pub fn rotationX(angle_rad: T) @This() {
             const c = @cos(angle_rad);
             const s = @sin(angle_rad);
@@ -224,6 +285,7 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
+        /// Rotation matrix about the y axis by `angle_rad` radians.
         pub fn rotationY(angle_rad: T) @This() {
             const c = @cos(angle_rad);
             const s = @sin(angle_rad);
@@ -235,6 +297,7 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
+        /// Rotation matrix about the z axis by `angle_rad` radians.
         pub fn rotationZ(angle_rad: T) @This() {
             const c = @cos(angle_rad);
             const s = @sin(angle_rad);
@@ -246,7 +309,7 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
-        /// Look-at view matrix (right-handed).
+        /// Look-at view matrix (right-handed) placing the camera at `eye` facing `target`.
         pub fn lookAt(eye: Vec3(T), target: Vec3(T), up: Vec3(T)) @This() {
             const f = target.sub(eye).normalize();
             const r = f.cross(up).normalize();
@@ -268,7 +331,8 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
-        /// Perspective projection matrix.
+        /// Perspective projection matrix from a vertical field of view (radians),
+        /// aspect ratio (width/height), and near/far clip distances.
         pub fn perspective(fov_y_rad: T, aspect: T, near: T, far: T) @This() {
             const f = 1 / @tan(fov_y_rad / 2);
             var m: @This() = .{ .data = .{0} ** 16 };
@@ -280,7 +344,7 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
-        /// Orthographic projection matrix.
+        /// Orthographic projection matrix mapping the given box to clip space.
         pub fn ortho(left: T, right: T, bottom: T, top: T, near: T, far: T) @This() {
             var m: @This() = .{ .data = .{0} ** 16 };
             m.data[0] = 2 / (right - left);
@@ -293,6 +357,7 @@ pub fn Mat4(comptime T: type) type {
             return m;
         }
 
+        /// Read the element at the given column and row (column-major indexing).
         pub fn get(m: @This(), col: usize, row: usize) T {
             return m.data[col * 4 + row];
         }
@@ -303,15 +368,22 @@ pub fn Mat4(comptime T: type) type {
 // Quat
 // ---------------------------------------------------------------------------
 
+/// A quaternion generic over `T`, used to represent 3D rotations.
 pub fn Quat(comptime T: type) type {
     return struct {
+        /// The x component of the vector (imaginary) part.
         x: T,
+        /// The y component of the vector (imaginary) part.
         y: T,
+        /// The z component of the vector (imaginary) part.
         z: T,
+        /// The w (scalar/real) component.
         w: T,
 
+        /// The identity quaternion (no rotation).
         pub const identity: @This() = .{ .x = 0, .y = 0, .z = 0, .w = 1 };
 
+        /// Quaternion for a rotation of `angle_rad` radians about `axis` (axis is normalized internally).
         pub fn fromAxisAngle(axis: Vec3(T), angle_rad: T) @This() {
             const half = angle_rad / 2;
             const s = @sin(half);
@@ -319,6 +391,7 @@ pub fn Quat(comptime T: type) type {
             return .{ .x = n.x * s, .y = n.y * s, .z = n.z * s, .w = @cos(half) };
         }
 
+        /// Quaternion from Euler angles in radians (pitch about x, yaw about y, roll about z).
         pub fn fromEuler(pitch: T, yaw: T, roll: T) @This() {
             const cp = @cos(pitch / 2);
             const sp = @sin(pitch / 2);
@@ -334,6 +407,7 @@ pub fn Quat(comptime T: type) type {
             };
         }
 
+        /// Hamilton product `a * b`, composing rotation `b` followed by `a`.
         pub fn mul(a: @This(), b: @This()) @This() {
             return .{
                 .w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
@@ -343,24 +417,29 @@ pub fn Quat(comptime T: type) type {
             };
         }
 
+        /// Conjugate (negate the vector part); the inverse rotation for a unit quaternion.
         pub fn conjugate(q: @This()) @This() {
             return .{ .x = -q.x, .y = -q.y, .z = -q.z, .w = q.w };
         }
 
+        /// Squared magnitude, avoiding the square root.
         pub fn lenSq(q: @This()) T {
             return q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
         }
 
+        /// Magnitude (norm) of the quaternion.
         pub fn length(q: @This()) T {
             return @sqrt(q.lenSq());
         }
 
+        /// Unit quaternion in the same direction; returns `identity` for a zero-length input.
         pub fn normalize(q: @This()) @This() {
             const l = q.length();
             if (l == 0) return identity;
             return .{ .x = q.x / l, .y = q.y / l, .z = q.z / l, .w = q.w / l };
         }
 
+        /// Spherical linear interpolation from `a` to `b` by factor `t`, taking the shortest path.
         pub fn slerp(a: @This(), b: @This(), t: T) @This() {
             var dot_val = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
             var bq = b;
@@ -398,10 +477,12 @@ pub fn Quat(comptime T: type) type {
             };
         }
 
+        /// Negate every component (represents the same rotation as the original).
         pub fn neg(q: @This()) @This() {
             return .{ .x = -q.x, .y = -q.y, .z = -q.z, .w = -q.w };
         }
 
+        /// Convert the rotation to an equivalent 4x4 rotation matrix (normalized internally).
         pub fn toMat4(q: @This()) Mat4(T) {
             const qn = q.normalize();
             const xx = qn.x * qn.x;
@@ -921,4 +1002,108 @@ test "complete model-view-projection pipeline" {
     try std.testing.expect(clip.w > 0);
     const ndc_x = clip.x / clip.w;
     try std.testing.expect(ndc_x > -2 and ndc_x < 2);
+}
+
+// --- Focused tests for previously untested public declarations ---
+
+test "Vec2 unit and one constants" {
+    const V = Vec2(f32);
+    try std.testing.expectEqual(@as(f32, 1), V.one.x);
+    try std.testing.expectEqual(@as(f32, 1), V.one.y);
+    try std.testing.expectEqual(@as(f32, 1), V.unit_x.length());
+    try std.testing.expectEqual(@as(f32, 1), V.unit_y.length());
+    try std.testing.expectEqual(@as(f32, 0), V.unit_x.dot(V.unit_y));
+}
+
+test "Vec3 unit and one constants" {
+    const V = Vec3(f32);
+    try std.testing.expectEqual(@as(f32, 3), V.one.x + V.one.y + V.one.z);
+    try std.testing.expectEqual(@as(f32, 1), V.unit_x.length());
+    try std.testing.expectEqual(@as(f32, 1), V.unit_y.length());
+    try std.testing.expectEqual(@as(f32, 1), V.unit_z.length());
+    // Right-handed: unit_x cross unit_y = unit_z.
+    const c = V.cross(V.unit_x, V.unit_y);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), c.z, 0.001);
+}
+
+test "Vec3 add sub scale neg" {
+    const V = Vec3(f32);
+    const a = V{ .x = 1, .y = 2, .z = 3 };
+    const b = V{ .x = 4, .y = 5, .z = 6 };
+    const sum = a.add(b);
+    try std.testing.expectEqual(@as(f32, 5), sum.x);
+    try std.testing.expectEqual(@as(f32, 9), sum.z);
+    const diff = b.sub(a);
+    try std.testing.expectEqual(@as(f32, 3), diff.x);
+    const scaled = a.scale(2);
+    try std.testing.expectEqual(@as(f32, 2), scaled.x);
+    try std.testing.expectEqual(@as(f32, 6), scaled.z);
+    const negated = a.neg();
+    try std.testing.expectEqual(@as(f32, -1), negated.x);
+    try std.testing.expectEqual(@as(f32, -3), negated.z);
+}
+
+test "Vec3 lerp midpoint" {
+    const V = Vec3(f32);
+    const a = V{ .x = 0, .y = 0, .z = 0 };
+    const b = V{ .x = 10, .y = 20, .z = 30 };
+    const mid = V.lerp(a, b, 0.5);
+    try std.testing.expectApproxEqAbs(@as(f32, 5), mid.x, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 10), mid.y, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 15), mid.z, 0.001);
+}
+
+test "Vec4 add scale dot and zero" {
+    const V = Vec4(f32);
+    const a = V{ .x = 1, .y = 2, .z = 3, .w = 4 };
+    const b = V{ .x = 5, .y = 6, .z = 7, .w = 8 };
+    const sum = a.add(b);
+    try std.testing.expectEqual(@as(f32, 6), sum.x);
+    try std.testing.expectEqual(@as(f32, 12), sum.w);
+    const scaled = a.scale(3);
+    try std.testing.expectEqual(@as(f32, 3), scaled.x);
+    try std.testing.expectEqual(@as(f32, 12), scaled.w);
+    // dot = 5 + 12 + 21 + 32 = 70
+    try std.testing.expectEqual(@as(f32, 70), V.dot(a, b));
+    try std.testing.expectEqual(@as(f32, 0), V.zero.x + V.zero.w);
+}
+
+test "Vec4 normalize zero vector" {
+    const n = Vec4(f32).zero.normalize();
+    try std.testing.expectEqual(@as(f32, 0), n.x);
+    try std.testing.expectEqual(@as(f32, 0), n.w);
+}
+
+test "Quat lenSq length and normalize" {
+    const q = Quat(f32){ .x = 1, .y = 2, .z = 2, .w = 4 };
+    // lenSq = 1 + 4 + 4 + 16 = 25
+    try std.testing.expectEqual(@as(f32, 25), q.lenSq());
+    try std.testing.expectEqual(@as(f32, 5), q.length());
+    const n = q.normalize();
+    try std.testing.expectApproxEqAbs(@as(f32, 1), n.length(), 0.001);
+}
+
+test "Quat normalize zero returns identity" {
+    const q = Quat(f32){ .x = 0, .y = 0, .z = 0, .w = 0 };
+    const n = q.normalize();
+    try std.testing.expectEqual(@as(f32, 1), n.w);
+    try std.testing.expectEqual(@as(f32, 0), n.x);
+}
+
+test "Quat neg flips all components" {
+    const q = Quat(f32){ .x = 1, .y = -2, .z = 3, .w = -4 };
+    const n = q.neg();
+    try std.testing.expectEqual(@as(f32, -1), n.x);
+    try std.testing.expectEqual(@as(f32, 2), n.y);
+    try std.testing.expectEqual(@as(f32, -3), n.z);
+    try std.testing.expectEqual(@as(f32, 4), n.w);
+}
+
+test "Quat fromEuler single angle is a unit rotation" {
+    // A rotation about a single Euler axis has scalar part cos(angle/2)
+    // and stays normalized, regardless of the axis convention used.
+    const angle = std.math.pi / @as(f32, 3);
+    const q = Quat(f32).fromEuler(angle, 0, 0);
+    try std.testing.expectApproxEqAbs(@cos(angle / 2.0), q.w, 0.001);
+    try std.testing.expectApproxEqAbs(@as(f32, 1), q.length(), 0.001);
 }
